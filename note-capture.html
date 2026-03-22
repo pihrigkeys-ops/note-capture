@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Note Capture Application</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0ede8;color:#1a1a1a;min-height:100vh;}
+header{background:#2c3e50;color:white;padding:14px 20px;}
+header h1{font-size:1.05rem;font-weight:700;}
+header p{font-size:0.7rem;opacity:0.5;margin-top:2px;text-transform:uppercase;letter-spacing:0.04em;}
+.main{max-width:700px;margin:0 auto;padding:18px 14px 56px;}
+.card{background:white;border-radius:10px;padding:20px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,0.09);transition:opacity 0.25s;}
+.card.locked{opacity:0.38;pointer-events:none;}
+.step-hdr{display:flex;align-items:center;gap:11px;margin-bottom:14px;}
+.sbadge{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.74rem;font-weight:800;flex-shrink:0;}
+.sp{background:#e8e4de;color:#999;}.sa{background:#2c3e50;color:#fff;}.sd{background:#27ae60;color:#fff;}
+.stitle{font-size:0.93rem;font-weight:700;color:#2c3e50;}
+.ssub{font-size:0.74rem;color:#aaa;margin-top:2px;}
+.fl{display:block;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#888;margin-bottom:4px;}
+.sl{font-size:0.69rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:#aaa;margin-bottom:8px;}
+input[type=text],input[type=number],input[type=password]{width:100%;padding:8px 11px;border:1.5px solid #e0ddd8;border-radius:7px;font-size:0.93rem;background:#fafaf8;color:#1a1a1a;font-family:inherit;}
+input:focus{outline:none;border-color:#2c3e50;background:#fff;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.g2 .s2{grid-column:1/-1;}
+.fld{display:flex;flex-direction:column;margin-bottom:9px;}
+.zone{border:2px dashed #ccc;border-radius:9px;padding:22px 18px;text-align:center;cursor:pointer;position:relative;background:#fafaf8;transition:all 0.2s;}
+.zone:hover{border-color:#2c3e50;background:#f5f2ee;}
+.zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.zone.hi{border-style:solid;border-color:#27ae60;}
+.zi{font-size:1.7rem;margin-bottom:4px;}.zt{color:#555;font-size:0.86rem;font-weight:500;}.zs{color:#aaa;font-size:0.75rem;margin-top:2px;}
+.tw{margin-top:10px;text-align:center;}
+.th{max-width:100%;max-height:200px;border-radius:7px;border:1px solid #e0ddd8;}
+.btn{padding:9px 18px;border:none;border-radius:7px;font-size:0.88rem;font-weight:700;cursor:pointer;transition:all 0.18s;white-space:nowrap;}
+.bd{background:#2c3e50;color:white;}.bd:hover:not(:disabled){background:#1a252f;}.bd:disabled{opacity:0.38;cursor:not-allowed;}
+.bg{background:#27ae60;color:white;}.bg:hover:not(:disabled){background:#1e8449;}.bg:disabled{opacity:0.38;cursor:not-allowed;}
+.bgh{padding:6px 12px;font-size:0.79rem;border:1.5px solid #d0ccc6;background:white;color:#555;border-radius:6px;cursor:pointer;font-weight:600;}
+.bgh:hover{border-color:#2c3e50;color:#2c3e50;}
+.brow{display:flex;gap:8px;align-items:center;margin-top:11px;}
+.tbtn{padding:6px 12px;border:1.5px solid #d0ccc6;border-radius:6px;background:white;color:#666;font-size:0.79rem;font-weight:600;cursor:pointer;}
+.tbtn.ta{background:#2c3e50;color:white;border-color:#2c3e50;}
+.stat{margin-top:9px;padding:9px 12px;border-radius:7px;font-size:0.85rem;line-height:1.5;display:flex;align-items:flex-start;gap:8px;}
+.spr{background:#eef2ff;border-left:4px solid #5c6bc0;color:#2d3561;}
+.sok{background:#efffef;border-left:4px solid #27ae60;color:#1a5c2e;}
+.ser{background:#fff2f2;border-left:4px solid #e74c3c;color:#7b1a1a;}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(92,107,192,0.3);border-top-color:#5c6bc0;border-radius:50%;animation:spin 0.7s linear infinite;flex-shrink:0;margin-top:2px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.sban{background:#f0fdf5;border:1.5px solid #a8e6be;border-radius:8px;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.sbanl{font-size:0.67rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#27ae60;margin-bottom:4px;}
+.sbant{font-size:0.87rem;line-height:1.65;color:#1a4a2a;font-family:Georgia,serif;}
+.sbant em{font-style:italic;}
+.tprev{background:#f8f6f3;border:1px solid #e0ddd8;border-radius:7px;padding:12px 14px;margin-top:11px;}
+.tpl{font-size:0.66rem;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:#aaa;margin-bottom:5px;}
+.tpt{font-family:Georgia,'Times New Roman',serif;font-size:0.88rem;line-height:1.75;color:#1a1a1a;}
+.tpt em{font-style:italic;}
+hr.dv{border:none;border-top:1px solid #eee;margin:13px 0;}
+.hle{border:1px solid #e8e4de;border-radius:7px;margin-bottom:8px;overflow:hidden;}
+.hlh{background:#f8f6f3;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none;}
+.hlh:hover{background:#f0ede8;}
+.hll{font-weight:700;font-size:0.86rem;color:#2c3e50;}
+.hlm{font-size:0.73rem;color:#bbb;}
+.hlb{padding:11px 14px;font-size:0.89rem;line-height:1.72;white-space:pre-wrap;color:#1a1a1a;font-family:Georgia,'Times New Roman',serif;border-top:1px solid #eee;}
+.del{background:none;border:none;cursor:pointer;color:#ccc;font-size:0.87rem;padding:2px 6px;border-radius:4px;margin-left:5px;}
+.del:hover{color:#e74c3c;background:#fff0f0;}
+.chv{transition:transform 0.18s;display:inline-block;margin-right:3px;}
+.chv.op{transform:rotate(90deg);}
+.pbc{background:#2c3e50;color:white;font-size:0.7rem;font-weight:700;padding:2px 9px;border-radius:20px;}
+.emp{text-align:center;color:#ccc;padding:22px;font-size:0.85rem;font-style:italic;}
+.fincard{background:#1a252f;border-radius:10px;padding:20px;margin-bottom:14px;text-align:center;}
+.fincard h3{color:#fff;font-size:0.93rem;margin-bottom:5px;}
+.fincard p{color:rgba(255,255,255,0.5);font-size:0.79rem;margin-bottom:15px;}
+.finbtn{padding:13px 32px;background:#27ae60;color:white;border:none;border-radius:8px;font-size:0.97rem;font-weight:800;cursor:pointer;}
+.finbtn:hover:not(:disabled){background:#1e8449;}
+.finbtn:disabled{opacity:0.38;cursor:not-allowed;}
+.keybar{background:#fff;border-radius:8px;padding:12px 16px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,0.09);}
+.keybar-row{display:flex;gap:9px;align-items:flex-end;}
+.key-ok{font-size:0.8rem;color:#27ae60;font-weight:700;margin-top:6px;}
+.key-hint{font-size:0.75rem;color:#aaa;margin-top:5px;line-height:1.45;}
+</style>
+</head>
+<body>
+<header>
+  <h1>📝 Note Capture Application</h1>
+  <p>Peter G. Ihrig · Claude Vision · Turabian Notes-Bibliography</p>
+</header>
+<div class="main">
+
+<!-- API KEY -->
+<div class="keybar">
+  <div class="sl" style="margin-bottom:6px;">Anthropic API Key — session only, never stored</div>
+  <div class="keybar-row">
+    <div style="flex:1;">
+      <input type="password" id="apiKey" placeholder="sk-ant-api03-..." oninput="checkKey()">
+    </div>
+    <button class="btn bd" onclick="setKey()">Set Key</button>
+  </div>
+  <div id="keyStatus"></div>
+  <div class="key-hint">Your key is held in memory only. It is cleared when you close this tab. Get a key at console.anthropic.com → API Keys.</div>
+</div>
+
+<!-- STEP 1 -->
+<div class="card" id="step1">
+  <div class="step-hdr">
+    <div class="sbadge sa" id="b1">1</div>
+    <div><div class="stitle">Source Identification</div><div class="ssub">Select type, photograph header, or enter manually</div></div>
+  </div>
+  <div id="bibCapArea">
+    <div class="sl">Step 1a — Source Type</div>
+    <div style="display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="tbtn ta" id="tb-book"    onclick="setType('book')">Book</button>
+      <button class="tbtn"    id="tb-article" onclick="setType('article')">Journal Article</button>
+      <button class="tbtn"    id="tb-chapter" onclick="setType('chapter')">Chapter in Edited Volume</button>
+    </div>
+    <div class="sl">Step 1b — Photograph Source Header</div>
+    <div class="zone" id="bibZone">
+      <input type="file" id="bibFile" accept="image/*" onchange="onBibFile(this)">
+      <div class="zi">📷</div>
+      <div class="zt" id="bzt">Photograph title page, copyright page, or article header</div>
+      <div class="zs" id="bzs">Camera · Photo Library · Files</div>
+    </div>
+    <div class="tw" id="bibTW" style="display:none;"><img class="th" id="bibThumb"></div>
+    <div class="brow">
+      <button class="btn bd" id="bibXBtn" onclick="extractBib()" disabled style="flex:1;">Extract Bibliographic Data</button>
+      <button class="bgh" onclick="showBibFields()">Enter manually</button>
+    </div>
+    <div id="bibStat"></div>
+
+    <div id="bibFlds" style="display:none;">
+      <hr class="dv">
+      <div class="sl">Review &amp; correct all fields before confirming</div>
+      <div class="g2">
+        <div class="fld s2"><label class="fl">Author(s) — Last, First / Last, First</label><input type="text" id="fAuthor" oninput="updatePreview()"></div>
+        <div class="fld s2"><label class="fl" id="lbl-title">Title (full, including subtitle)</label><input type="text" id="fTitle" oninput="updatePreview()"></div>
+      </div>
+      <!-- Book -->
+      <div id="grp-book" class="g2">
+        <div class="fld"><label class="fl">Translator</label><input type="text" id="fTrans" placeholder="Trans. J. I. Packer" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Editor</label><input type="text" id="fEd" placeholder="Ed. Jaroslav Pelikan" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Edition / Volume</label><input type="text" id="fEdtn" placeholder="2nd ed." oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Series</label><input type="text" id="fSer" placeholder="Luther's Works" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Place</label><input type="text" id="fPlace" placeholder="Grand Rapids" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Publisher</label><input type="text" id="fPub" placeholder="Eerdmans" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Year</label><input type="text" id="fYear" placeholder="1957" oninput="updatePreview()"></div>
+      </div>
+      <!-- Article -->
+      <div id="grp-article" class="g2" style="display:none;">
+        <div class="fld s2"><label class="fl">Journal Name</label><input type="text" id="fJrnl" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Volume</label><input type="text" id="fVol" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Issue</label><input type="text" id="fIss" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Year</label><input type="text" id="fArtYr" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Page Range</label><input type="text" id="fPgs" placeholder="123–145" oninput="updatePreview()"></div>
+        <div class="fld s2"><label class="fl">DOI / URL (optional)</label><input type="text" id="fDoi" oninput="updatePreview()"></div>
+      </div>
+      <!-- Chapter -->
+      <div id="grp-chapter" class="g2" style="display:none;">
+        <div class="fld s2"><label class="fl">Book Title (containing volume)</label><input type="text" id="fBkTtl" oninput="updatePreview()"></div>
+        <div class="fld s2"><label class="fl">Volume Editor(s) — First Last</label><input type="text" id="fVolEd" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Place</label><input type="text" id="fChPl" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Publisher</label><input type="text" id="fChPub" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Year</label><input type="text" id="fChYr" oninput="updatePreview()"></div>
+        <div class="fld"><label class="fl">Chapter Pages</label><input type="text" id="fChPgs" placeholder="88–103" oninput="updatePreview()"></div>
+      </div>
+      <div class="g2" style="margin-top:4px;">
+        <div class="fld s2"><label class="fl">Short Title (auto — override if needed)</label><input type="text" id="fSht" oninput="updatePreview()"></div>
+      </div>
+      <div class="tprev" id="turPrev" style="display:none;">
+        <div class="tpl">Bibliography Entry</div><div class="tpt" id="prevBib"></div>
+        <hr class="dv" style="margin:9px 0;">
+        <div class="tpl">First Full Footnote Form</div><div class="tpt" id="prevNote"></div>
+      </div>
+      <button class="btn bg" style="width:100%;margin-top:13px;padding:12px;" onclick="confirmBib()">✓ Confirm Source — Begin Note Capture</button>
+    </div>
+  </div>
+  <div id="bibBan" style="display:none;">
+    <div class="sban">
+      <div><div class="sbanl">✓ Confirmed Source</div><div class="sbant" id="banTxt"></div></div>
+      <button class="bgh" onclick="resetBib()">Change</button>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="card locked" id="step2">
+  <div class="step-hdr">
+    <div class="sbadge sp" id="b2">2</div>
+    <div><div class="stitle">Highlight Capture</div><div class="ssub">One page at a time — photograph, enter page number, extract</div></div>
+  </div>
+  <div class="zone" id="pgZone">
+    <input type="file" id="pgFile" accept="image/*" onchange="onPgFile(this)">
+    <div class="zi" id="pgZI">📷</div>
+    <div class="zt" id="pgZT">Tap to photograph highlighted page</div>
+    <div class="zs" id="pgZS">Camera · Photo Library · Files</div>
+  </div>
+  <div class="tw" id="pgTW" style="display:none;"><img class="th" id="pgThumb"></div>
+  <div style="display:flex;gap:12px;align-items:flex-end;margin-top:12px;">
+    <div>
+      <label class="fl">Page Number</label>
+      <input type="number" id="pgNum" placeholder="147" min="1" style="width:120px;" oninput="updatePgBtn()">
+    </div>
+    <button class="btn bd" id="pgXBtn" onclick="extractPage()" disabled style="flex:1;">Extract Highlights</button>
+  </div>
+  <div id="pgStat"></div>
+</div>
+
+<!-- STEP 3 -->
+<div class="card locked" id="step3">
+  <div class="step-hdr">
+    <div class="sbadge sp" id="b3">3</div>
+    <div><div class="stitle">Captured Notes</div><div class="ssub">Review and delete as needed before finalizing</div></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:11px;">
+    <div class="sl" style="margin-bottom:0;">Pages accumulated</div>
+    <span class="pbc" id="hlCnt">0</span>
+  </div>
+  <div id="hlList"><div class="emp">No highlights captured yet.</div></div>
+</div>
+
+<!-- FINALIZE -->
+<div class="fincard locked" id="finCard">
+  <h3>📄 Finalize &amp; Generate Document</h3>
+  <p>Tap when the last highlight is captured and reviewed.</p>
+  <button class="finbtn" id="finBtn" onclick="generateDoc()" disabled>Finalize &amp; Generate Document</button>
+</div>
+
+</div>
+<script>
+// ── State ─────────────────────────────────────────────
+let apiKey='', srcType='book', bibB64=null, pgB64=null;
+let pages=[], expanded={}, busy=false;
+
+// ── API Key ───────────────────────────────────────────
+function checkKey(){
+  const k=document.getElementById('apiKey').value.trim();
+  document.getElementById('keyStatus').innerHTML = k.startsWith('sk-ant-') ?
+    '<div class="key-ok">✓ Key format looks correct — press Set Key</div>' : '';
+}
+function setKey(){
+  const k=document.getElementById('apiKey').value.trim();
+  if(!k){alert('Please enter your API key.');return;}
+  if(!k.startsWith('sk-ant-')){alert('That does not look like an Anthropic API key. It should start with sk-ant-');return;}
+  apiKey=k;
+  document.getElementById('apiKey').value='••••••••••••••••••••';
+  document.getElementById('keyStatus').innerHTML='<div class="key-ok">✓ Key set for this session</div>';
+}
+
+// ── Utilities ─────────────────────────────────────────
+function toJpeg(file,maxPx,q){
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        let w=img.width,h=img.height;
+        const ratio=Math.min(maxPx/w,maxPx/h,1);
+        w=Math.round(w*ratio);h=Math.round(h*ratio);
+        const c=document.createElement('canvas');c.width=w;c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        res({b64:c.toDataURL('image/jpeg',q).split(',')[1],w,h});
+      };
+      img.onerror=rej;img.src=ev.target.result;
+    };
+    r.onerror=rej;r.readAsDataURL(file);
+  });
+}
+function resizeB64(b64,maxPx,q){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    img.onload=()=>{
+      let w=img.width,h=img.height;
+      const ratio=Math.min(maxPx/w,maxPx/h,1);
+      w=Math.round(w*ratio);h=Math.round(h*ratio);
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      res(c.toDataURL('image/jpeg',q).split(',')[1]);
+    };
+    img.onerror=rej;img.src='data:image/jpeg;base64,'+b64;
+  });
+}
+function getJSON(raw){
+  const s=raw.replace(/```json|```/g,'').trim();
+  try{return JSON.parse(s);}catch(e){}
+  const a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a!==-1&&b>a){try{return JSON.parse(s.slice(a,b+1));}catch(e){}}
+  throw new Error('JSON parse failed: '+s.substring(0,100));
+}
+function stat(id,msg,type){
+  const el=document.getElementById(id);
+  if(!msg){el.innerHTML='';return;}
+  const ic=type==='processing'?'<div class="spin"></div>':(type==='ok'?'✓':'⚠');
+  const cl=type==='processing'?'spr':type==='ok'?'sok':'ser';
+  el.innerHTML='<div class="stat '+cl+'">'+ic+'<span>'+msg+'</span></div>';
+}
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escX(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
+function v(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function sv(id,val){const e=document.getElementById(id);if(e)e.value=val;}
+
+async function callAPI(payload){
+  if(!apiKey){throw new Error('No API key set. Please enter your Anthropic API key above.');}
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01'},
+    body:JSON.stringify(payload)
+  });
+  const txt=await r.text();
+  if(!r.ok) throw new Error('API error '+r.status+': '+txt.substring(0,200));
+  const d=JSON.parse(txt);
+  return (d.content||[]).map(b=>b.text||'').join('').trim();
+}
+
+// ── Source type ───────────────────────────────────────
+function setType(t){
+  srcType=t;
+  ['book','article','chapter'].forEach(x=>{
+    document.getElementById('tb-'+x).classList.toggle('ta',x===t);
+    const g=document.getElementById('grp-'+x);if(g)g.style.display=x===t?'':'none';
+  });
+  const lbl=document.getElementById('lbl-title');
+  lbl.textContent=t==='article'?'Article Title':t==='chapter'?'Chapter Title':'Title (full, including subtitle)';
+  updatePreview();
+}
+
+// ── Turabian ──────────────────────────────────────────
+function shortT(title){
+  const skip=new Set(['a','an','the','on','in','of','to','and','or','but','for']);
+  return title.replace(/[:.]/g,'').split(/\s+/).filter(w=>!skip.has(w.toLowerCase())).slice(0,4).join(' ');
+}
+function fl(auth){
+  return auth.split('/').map(n=>{
+    const[last,...rest]=n.trim().split(',');
+    return rest.length?rest.join(' ').trim()+' '+last.trim():last.trim();
+  }).join(' and ');
+}
+function bibStr(t,f){
+  if(t==='article'){
+    let s='';if(f.author)s+=f.author+'. ';if(f.title)s+='\u201C'+f.title+'.\u201D ';
+    if(f.journal)s+='<em>'+f.journal+'</em> ';if(f.vol)s+=f.vol;if(f.iss)s+=', no. '+f.iss;
+    const yr=f.artYear||f.year;if(yr)s+=' ('+yr+')';
+    s+=f.pages?': '+f.pages+'.':'.';if(f.doi)s+=' '+f.doi+'.';return s;
+  }
+  if(t==='chapter'){
+    let s='';if(f.author)s+=f.author+'. ';if(f.title)s+='\u201C'+f.title+'.\u201D ';
+    s+='In ';if(f.bookTitle)s+='<em>'+f.bookTitle+'</em>';
+    if(f.volEd)s+=', edited by '+f.volEd;if(f.chPgs)s+=', '+f.chPgs;s+='. ';
+    const p=[f.chPl,f.chPub].filter(Boolean).join(': ');
+    if(p&&f.chYr)s+=p+', '+f.chYr+'.';else if(p)s+=p+'.';else if(f.chYr)s+=f.chYr+'.';return s;
+  }
+  let s='';if(f.author)s+=f.author+'. ';
+  if(f.title){s+='<em>'+f.title+'</em>';
+    if(f.edition)s+='. '+f.edition;if(f.trans)s+='. '+f.trans;
+    if(f.editor)s+='. '+f.editor;if(f.series)s+='. '+f.series;s+='. ';}
+  const p=[f.place,f.pub].filter(Boolean).join(': ');
+  if(p&&f.year)s+=p+', '+f.year+'.';else if(p)s+=p+'.';else if(f.year)s+=f.year+'.';return s;
+}
+function noteStr(t,f){
+  if(t==='article'){
+    let s='';if(f.author)s+=fl(f.author)+', ';if(f.title)s+='\u201C'+f.title+',\u201D ';
+    if(f.journal)s+='<em>'+f.journal+'</em> ';if(f.vol)s+=f.vol;if(f.iss)s+=', no. '+f.iss;
+    const yr=f.artYear||f.year;if(yr)s+=' ('+yr+')';s+=': p. 000.';return s;
+  }
+  if(t==='chapter'){
+    let s='';if(f.author)s+=fl(f.author)+', ';if(f.title)s+='\u201C'+f.title+',\u201D ';
+    s+='in ';if(f.bookTitle)s+='<em>'+f.bookTitle+'</em>';if(f.volEd)s+=', ed. '+f.volEd;
+    const p=[f.chPl,f.chPub].filter(Boolean).join(': ');
+    const par=p&&f.chYr?'('+p+', '+f.chYr+')':p?'('+p+')':f.chYr?'('+f.chYr+')':'';
+    if(par)s+=', '+par;s+=', p. 000.';return s;
+  }
+  let s='';if(f.author)s+=fl(f.author)+', ';
+  if(f.title){s+='<em>'+f.title+'</em>';
+    if(f.trans)s+=', '+f.trans;if(f.editor)s+=', '+f.editor;
+    if(f.edition)s+=', '+f.edition;if(f.series)s+=', '+f.series;s+=', ';}
+  const p=[f.place,f.pub].filter(Boolean).join(': ');
+  const par=p&&f.year?'('+p+', '+f.year+')':p?'('+p+')':f.year?'('+f.year+')':'';
+  if(par)s+=par+', ';s+='p. 000.';return s;
+}
+
+function updatePreview(){
+  const f=readFields();
+  const has=f.title||(srcType==='article'&&f.journal)||(srcType==='chapter'&&f.bookTitle);
+  const pv=document.getElementById('turPrev');
+  if(!has){pv.style.display='none';return;}
+  pv.style.display='block';
+  document.getElementById('prevBib').innerHTML=bibStr(srcType,f);
+  document.getElementById('prevNote').innerHTML=noteStr(srcType,f);
+  if(!v('fSht')&&f.title) sv('fSht',shortT(f.title));
+}
+
+function readFields(){
+  return{author:v('fAuthor'),title:v('fTitle'),shortTitle:v('fSht'),
+    trans:v('fTrans'),editor:v('fEd'),edition:v('fEdtn'),series:v('fSer'),place:v('fPlace'),pub:v('fPub'),year:v('fYear'),
+    journal:v('fJrnl'),vol:v('fVol'),iss:v('fIss'),artYear:v('fArtYr'),pages:v('fPgs'),doi:v('fDoi'),
+    bookTitle:v('fBkTtl'),volEd:v('fVolEd'),chPl:v('fChPl'),chPub:v('fChPub'),chYr:v('fChYr'),chPgs:v('fChPgs')};
+}
+
+// ── Step 1: Bib ───────────────────────────────────────
+async function onBibFile(inp){
+  const file=inp.files[0];if(!file)return;
+  const{b64,w,h}=await toJpeg(file,2000,0.92);
+  bibB64=b64;
+  document.getElementById('bibThumb').src='data:image/jpeg;base64,'+b64;
+  document.getElementById('bibTW').style.display='block';
+  document.getElementById('bibZone').classList.add('hi');
+  document.getElementById('bzt').textContent=file.name;
+  document.getElementById('bzs').textContent=w+'×'+h+'px · tap to replace';
+  document.getElementById('bibXBtn').disabled=false;
+}
+
+async function extractBib(){
+  if(!bibB64||busy)return;
+  if(!apiKey){alert('Please set your API key first.');return;}
+  busy=true;document.getElementById('bibXBtn').disabled=true;
+  let visionText='';
+  try{
+    stat('bibStat','Step 1 of 2: Reading source header…','processing');
+    const small=await resizeB64(bibB64,800,0.75);
+    visionText=await callAPI({
+      model:'claude-opus-4-5',max_tokens:600,
+      messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:small}},
+        {type:'text',text:'Describe all bibliographic information visible: authors, title, subtitle, journal name, volume, issue, year, page range, DOI, publisher, city, series, edition, translator, editor. State whether this is a book, journal article, or chapter in edited volume. Plain prose only, no JSON.'}
+      ]}]
+    });
+    if(!visionText) throw new Error('Vision returned empty response');
+
+    stat('bibStat','Step 2 of 2: Structuring data…','processing');
+    const jsonText=await callAPI({
+      model:'claude-opus-4-5',max_tokens:500,
+      messages:[{role:'user',content:'Convert this bibliographic description to JSON. Reply ONLY with the JSON object — start with { end with }. No markdown.\n\nDescription:\n'+visionText+'\n\nKeys (empty string if missing): source_type (book/article/chapter), author (Last, First), title, translator, editor, edition, series, place, publisher, year, journal, volume, issue, art_pages, doi, book_title, vol_editor, ch_place, ch_publisher, ch_year, ch_pages'}]
+    });
+    const p=getJSON(jsonText);
+    const det=['book','article','chapter'].includes(p.source_type)?p.source_type:srcType;
+    if(det!==srcType) setType(det);
+    sv('fAuthor',p.author||'');sv('fTitle',p.title||'');sv('fTrans',p.translator||'');sv('fEd',p.editor||'');
+    sv('fEdtn',p.edition||'');sv('fSer',p.series||'');sv('fPlace',p.place||'');sv('fPub',p.publisher||'');sv('fYear',p.year||'');
+    sv('fJrnl',p.journal||'');sv('fVol',p.volume||'');sv('fIss',p.issue||'');sv('fArtYr',p.year||'');sv('fPgs',p.art_pages||'');sv('fDoi',p.doi||'');
+    sv('fBkTtl',p.book_title||'');sv('fVolEd',p.vol_editor||'');
+    sv('fChPl',p.ch_place||'');sv('fChPub',p.ch_publisher||'');sv('fChYr',p.ch_year||'');sv('fChPgs',p.ch_pages||'');
+    showBibFields();updatePreview();
+    const lbl=det==='article'?'Journal Article':det==='chapter'?'Chapter':'Book';
+    stat('bibStat','Done ('+lbl+'). Review fields and confirm.','ok');
+  }catch(err){
+    showBibFields();
+    let html='<b>'+escH(err.message)+'</b>';
+    if(visionText) html+='<br><small>Vision read: '+escH(visionText.substring(0,200))+'</small>';
+    document.getElementById('bibStat').innerHTML='<div class="stat ser">⚠<span>'+html+'</span></div>';
+  }finally{busy=false;document.getElementById('bibXBtn').disabled=false;}
+}
+
+function showBibFields(){document.getElementById('bibFlds').style.display='block';}
+
+function confirmBib(){
+  const f=readFields();
+  if(!f.title){alert('Please enter at least a title.');return;}
+  if(!f.shortTitle) sv('fSht',shortT(f.title));
+  document.getElementById('banTxt').innerHTML=bibStr(srcType,readFields());
+  document.getElementById('bibCapArea').style.display='none';
+  document.getElementById('bibBan').style.display='block';
+  document.getElementById('b1').className='sbadge sd';
+  document.getElementById('b1').textContent='✓';
+  ['step2','step3','finCard'].forEach(id=>document.getElementById(id).classList.remove('locked'));
+  document.getElementById('b2').className='sbadge sa';
+  document.getElementById('b3').className='sbadge sa';
+  updateFinBtn();
+}
+
+function resetBib(){
+  document.getElementById('bibBan').style.display='none';
+  document.getElementById('bibCapArea').style.display='block';
+  document.getElementById('b1').className='sbadge sa';
+  document.getElementById('b1').textContent='1';
+  ['step2','step3','finCard'].forEach(id=>document.getElementById(id).classList.add('locked'));
+  document.getElementById('b2').className='sbadge sp';
+  document.getElementById('b3').className='sbadge sp';
+}
+
+// ── Step 2: Highlights ────────────────────────────────
+async function onPgFile(inp){
+  const file=inp.files[0];if(!file)return;
+  const{b64,w,h}=await toJpeg(file,1200,0.82);
+  pgB64=b64;
+  document.getElementById('pgThumb').src='data:image/jpeg;base64,'+b64;
+  document.getElementById('pgTW').style.display='block';
+  document.getElementById('pgZone').classList.add('hi');
+  document.getElementById('pgZI').textContent='✅';
+  document.getElementById('pgZT').textContent=file.name;
+  document.getElementById('pgZS').textContent=w+'×'+h+'px · tap to replace';
+  updatePgBtn();
+}
+
+function updatePgBtn(){
+  document.getElementById('pgXBtn').disabled=!(pgB64&&v('pgNum')&&!busy);
+}
+
+async function extractPage(){
+  if(!pgB64||busy||!v('pgNum'))return;
+  if(!apiKey){alert('Please set your API key first.');return;}
+  busy=true;updatePgBtn();
+  const pageNum=parseInt(v('pgNum'));
+  stat('pgStat','Analyzing page for highlights…','processing');
+  try{
+    const text=await callAPI({
+      model:'claude-opus-4-5',max_tokens:1000,
+      messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:pgB64}},
+        {type:'text',text:'Extract all physically highlighted or underlined text from this page. Return verbatim text only, each passage on its own line, in page order. No commentary. If nothing highlighted, respond: [No highlights found]'}
+      ]}]
+    });
+    pages.push({pageNum,text});
+    pages.sort((a,b)=>a.pageNum-b.pageNum);
+    renderHL();
+    stat('pgStat','Page '+pageNum+' captured. Ready for next page.','ok');
+    pgB64=null;
+    document.getElementById('pgFile').value='';
+    document.getElementById('pgTW').style.display='none';
+    document.getElementById('pgZone').classList.remove('hi');
+    document.getElementById('pgZI').textContent='📷';
+    document.getElementById('pgZT').textContent='Tap to photograph highlighted page';
+    document.getElementById('pgZS').textContent='Camera · Photo Library · Files';
+    sv('pgNum','');
+  }catch(err){stat('pgStat','Error: '+err.message,'err');}
+  finally{busy=false;updatePgBtn();}
+}
+
+// ── Step 3: List ──────────────────────────────────────
+function renderHL(){
+  document.getElementById('hlCnt').textContent=pages.length;
+  updateFinBtn();
+  const list=document.getElementById('hlList');
+  if(!pages.length){list.innerHTML='<div class="emp">No highlights captured yet.</div>';return;}
+  list.innerHTML=pages.map((p,i)=>{
+    const lines=p.text.split('\n').filter(l=>l.trim()).length;
+    const open=expanded[i]!==false;
+    return '<div class="hle">'+
+      '<div class="hlh" onclick="togHL('+i+')">'+
+        '<span class="hll"><span class="chv '+(open?'op':'')+'">\u203A</span> p. '+p.pageNum+'</span>'+
+        '<span style="display:flex;align-items:center;gap:4px;">'+
+          '<span class="hlm">'+lines+' passage'+(lines!==1?'s':'')+'</span>'+
+          '<button class="del" onclick="delHL(event,'+i+')">&times;</button>'+
+        '</span>'+
+      '</div>'+
+      '<div class="hlb" id="hlb-'+i+'" style="display:'+(open?'block':'none')+';">'+escH(p.text)+'</div>'+
+    '</div>';
+  }).join('');
+}
+function togHL(i){
+  expanded[i]=!expanded[i];
+  const b=document.getElementById('hlb-'+i);if(b)b.style.display=expanded[i]?'block':'none';
+  document.querySelectorAll('.hlh')[i]?.querySelector('.chv')?.classList.toggle('op',expanded[i]);
+}
+function delHL(e,i){
+  e.stopPropagation();
+  if(confirm('Delete p. '+pages[i].pageNum+'?')){pages.splice(i,1);renderHL();}
+}
+function updateFinBtn(){
+  document.getElementById('finBtn').disabled=pages.length===0;
+}
+
+// ── Generate .docx ────────────────────────────────────
+async function generateDoc(){
+  const f=readFields();
+  const bib={type:srcType,...f,shortTitle:v('fSht')||shortT(v('fTitle'))};
+  const now=new Date();
+  const ds=now.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const ts=now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  const docTitle=(bib.shortTitle||bib.title)+' Notes \u2014 '+ds+' '+ts;
+
+  function rp(o){let s='<w:rFonts w:ascii="Garamond" w:hAnsi="Garamond"/>';if(o.b)s+='<w:b/><w:bCs/>';if(o.i)s+='<w:i/><w:iCs/>';if(o.sz)s+='<w:sz w:val="'+o.sz+'"/><w:szCs w:val="'+o.sz+'"/>';if(o.col)s+='<w:color w:val="'+o.col+'"/>';return '<w:rPr>'+s+'</w:rPr>';}
+  function run(t,o={}){return '<w:r>'+rp(o)+'<w:t xml:space="preserve">'+escX(t)+'</w:t></w:r>';}
+  function para(runs,o={}){let pp='';if(o.ind)pp+='<w:ind w:left="'+o.ind+'" w:hanging="'+(o.hang||0)+'"/>';if(o.spa)pp+='<w:spacing w:after="'+o.spa+'"/>';return '<w:p>'+(pp?'<w:pPr>'+pp+'</w:pPr>':'')+runs+'</w:p>\n';}
+  function blank(){return '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>\n';}
+  function hr(){return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="999999"/></w:pBdr><w:spacing w:after="100"/></w:pPr></w:p>\n';}
+  function lbl(t){return para(run(t,{b:true,sz:18,col:'888888'}),{spa:'60'});}
+
+  function bibRuns(b){
+    const R=[];const g=(t,o)=>{if(t)R.push(run(t,{sz:24,...o}));};
+    if(b.author)g(b.author+'. ');
+    if(b.type==='article'){if(b.title)g('\u201C'+b.title+'.\u201D ');if(b.journal){R.push(run(b.journal,{sz:24,i:true}));g(' ');}if(b.vol)g(b.vol);if(b.iss)g(', no. '+b.iss);const yr=b.artYear||b.year;if(yr)g(' ('+yr+')');if(b.pages)g(': '+b.pages+'.');else g('.');if(b.doi)g(' '+b.doi+'.');}
+    else if(b.type==='chapter'){if(b.title)g('\u201C'+b.title+'.\u201D ');g('In ');if(b.bookTitle){R.push(run(b.bookTitle,{sz:24,i:true}));}if(b.volEd)g(', edited by '+b.volEd);if(b.chPgs)g(', '+b.chPgs);g('. ');const p=[b.chPl,b.chPub].filter(Boolean).join(': ');if(p&&b.chYr)g(p+', '+b.chYr+'.');else if(p)g(p+'.');else if(b.chYr)g(b.chYr+'.');}
+    else{if(b.title){R.push(run(b.title,{sz:24,i:true}));let sf='';if(b.edition)sf+='. '+b.edition;if(b.trans)sf+='. '+b.trans;if(b.editor)sf+='. '+b.editor;if(b.series)sf+='. '+b.series;if(sf)g(sf);g('. ');}const p=[b.place,b.pub].filter(Boolean).join(': ');if(p&&b.year)g(p+', '+b.year+'.');else if(p)g(p+'.');else if(b.year)g(b.year+'.');}
+    return R.join('');
+  }
+  function noteRuns(b){
+    const R=[];const g=(t,o)=>{if(t)R.push(run(t,{sz:24,...o}));};
+    if(b.author)g(fl(b.author)+', ');
+    if(b.type==='article'){if(b.title)g('\u201C'+b.title+',\u201D ');if(b.journal){R.push(run(b.journal,{sz:24,i:true}));g(' ');}if(b.vol)g(b.vol);if(b.iss)g(', no. '+b.iss);const yr=b.artYear||b.year;if(yr)g(' ('+yr+')');g(': p. 000.');}
+    else if(b.type==='chapter'){if(b.title)g('\u201C'+b.title+',\u201D ');g('in ');if(b.bookTitle){R.push(run(b.bookTitle,{sz:24,i:true}));}if(b.volEd)g(', ed. '+b.volEd);const p=[b.chPl,b.chPub].filter(Boolean).join(': ');const par=p&&b.chYr?'('+p+', '+b.chYr+')':p?'('+p+')':b.chYr?'('+b.chYr+')':'';if(par)g(', '+par);g(', p. 000.');}
+    else{if(b.title){R.push(run(b.title,{sz:24,i:true}));let sf='';if(b.trans)sf+=', '+b.trans;if(b.editor)sf+=', '+b.editor;if(b.edition)sf+=', '+b.edition;if(b.series)sf+=', '+b.series;if(sf)g(sf);g(', ');}const p=[b.place,b.pub].filter(Boolean).join(': ');const par=p&&b.year?'('+p+', '+b.year+')':p?'('+p+')':b.year?'('+b.year+')':'';if(par)g(par+', ');g('p. 000.');}
+    return R.join('');
+  }
+
+  let body='';
+  body+=para(run(docTitle,{b:true,sz:32,col:'1C2B3A'}),{spa:'120'});body+=blank();
+  body+=lbl('BIBLIOGRAPHY ENTRY');body+=para(bibRuns(bib),{ind:'720',hang:'720',spa:'80'});body+=blank();
+  body+=lbl('FIRST FULL FOOTNOTE FORM');body+=para(noteRuns(bib),{ind:'720',hang:'720',spa:'80'});
+  body+=blank();body+=hr();body+=blank();body+=lbl('CAPTURED HIGHLIGHTS');body+=blank();
+  for(const p of pages){
+    body+=para(run('p.\u00A0'+p.pageNum,{b:true,sz:22,col:'2C3E50'}),{spa:'60'});
+    p.text.split('\n').filter(l=>l.trim()).forEach(line=>{body+=para(run(line,{sz:24}),{ind:'360',spa:'80'});});
+    body+=blank();
+  }
+
+  const footer='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="888888"/></w:rPr><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="888888"/></w:rPr><w:instrText> PAGE </w:instrText></w:r><w:r><w:rPr><w:sz w:val="18"/><w:color w:val="888888"/></w:rPr><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>';
+  const docXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>\n'+body+'\n<w:sectPr><w:footerReference w:type="default" r:id="rId1"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:footer="720"/></w:sectPr></w:body></w:document>';
+  const ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/></Types>';
+  const rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const wRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/></Relationships>';
+
+  const zip=new JSZip();
+  zip.file('[Content_Types].xml',ct);zip.file('_rels/.rels',rels);
+  zip.file('word/document.xml',docXml);zip.file('word/footer1.xml',footer);
+  zip.file('word/_rels/document.xml.rels',wRels);
+  const blob=await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  const safe=(bib.shortTitle||bib.title).replace(/[^a-z0-9\s]/gi,'').replace(/\s+/g,'_').substring(0,40);
+  const stamp=now.toISOString().slice(0,16).replace('T','_').replace(':','');
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=safe+'_Notes_'+stamp+'.docx';
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+}
+</script>
+</body>
+</html>
